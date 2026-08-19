@@ -1,4 +1,4 @@
-import type { FieldWrapper, MasterCaseData } from '../../lib/types/master-case';
+import type { DebtorInformation, FieldWrapper, MasterCaseData } from '../../lib/types/master-case';
 
 export function fw<T>(field_id: string, value: T): FieldWrapper<T> {
   return {
@@ -12,7 +12,7 @@ export function fw<T>(field_id: string, value: T): FieldWrapper<T> {
 }
 
 export function createSampleMasterCaseData(): MasterCaseData {
-  const debtor: any = {
+  const debtor: DebtorInformation = {
     first_name: fw('first', 'Example'),
     middle_name: fw('middle', 'Test'),
     last_name: fw('last', 'Debtor'),
@@ -23,7 +23,6 @@ export function createSampleMasterCaseData(): MasterCaseData {
     state: fw('state', 'CO'),
     zip_code: fw('zip', '00000')
   };
-  debtor.pii = debtor;
 
   return {
     case_id: 'SYNTHETIC-CASE-001',

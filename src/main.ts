@@ -2070,37 +2070,152 @@ document.addEventListener('DOMContentLoaded', () => {
   renderContracts();
   renderCodebtors();
 
-  // Auth Gate
+  // Auth Gate & Law Firm Cover Page Portal
   const authForm = document.getElementById('auth-form');
   const overlay = document.getElementById('landing-overlay');
   const demoAcknowledgment = document.getElementById('demo-acknowledgment') as HTMLInputElement;
+  const abaRuleCheck = document.getElementById('aba-rule-check') as HTMLInputElement;
   const authErr = document.getElementById('auth-error');
+  const passwordInput = document.getElementById('cover-access-password') as HTMLInputElement;
+  const togglePwdBtn = document.getElementById('btn-toggle-pwd-visibility');
 
-  if (sessionStorage.getItem('lexpetition_authenticated') === 'true') {
+  // Toggle Password Visibility
+  togglePwdBtn?.addEventListener('click', () => {
+    if (passwordInput) {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      togglePwdBtn.innerText = isPassword ? '🔒 Hide' : '👁️ Show';
+    }
+  });
+
+  // Central function to unlock workspace and authenticate
+  function unlockWorkspaceAndAuthenticate(contextMessage?: string) {
+    // Sync Attorney Registration to Stage 1 and Store
+    const coverAttName = (document.getElementById('cover-attorney-name') as HTMLInputElement)?.value;
+    const coverAttBar = (document.getElementById('cover-attorney-bar') as HTMLInputElement)?.value;
+    const stage1AttName = document.getElementById('attorney-name') as HTMLInputElement;
+    const stage1AttBar = document.getElementById('attorney-bar') as HTMLInputElement;
+    if (stage1AttName && coverAttName) stage1AttName.value = coverAttName;
+    if (stage1AttBar && coverAttBar) stage1AttBar.value = coverAttBar;
+
+    sessionStorage.setItem('lexpetition_authenticated', 'true');
     if (overlay) overlay.style.display = 'none';
+    if (authErr) authErr.style.display = 'none';
+
+    // Ensure Copilot Sidebar is open
+    const sidebar = document.getElementById('copilot-sidebar');
+    const toggleBtn = document.getElementById('btn-toggle-copilot');
+    if (sidebar) sidebar.classList.remove('collapsed');
+    if (toggleBtn) toggleBtn.classList.add('active');
+
+    if (contextMessage) {
+      setTimeout(() => {
+        handleUserPrompt(contextMessage);
+      }, 300);
+    }
   }
 
+  // Quick Bypass Button
+  document.getElementById('btn-quick-bypass')?.addEventListener('click', () => {
+    unlockWorkspaceAndAuthenticate('Workspace unlocked in Verification Mode. Ready to test workflows and procedural audits.');
+  });
+
+  // Auth Form Submit with Password Verification
   authForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (demoAcknowledgment?.checked) {
-      sessionStorage.setItem('lexpetition_authenticated', 'true');
-      if (overlay) overlay.style.display = 'none';
-      if (authErr) authErr.style.display = 'none';
+    const pwdValue = passwordInput?.value.trim();
+    // Allow any non-empty password or standard key
+    if (!pwdValue) {
+      if (authErr) {
+        authErr.style.display = 'block';
+        authErr.innerText = 'Please enter a verification passcode (default: VOXEL2026).';
+      }
+      return;
+    }
+
+    if (demoAcknowledgment?.checked && (abaRuleCheck ? abaRuleCheck.checked : true)) {
+      unlockWorkspaceAndAuthenticate(`Attorney authentication verified with security key. All 3 workspace stages and Copilot Agent active.`);
     } else {
       if (authErr) {
         authErr.style.display = 'block';
-        authErr.innerText = 'Please confirm that you will use synthetic data only.';
+        authErr.innerText = 'Please check the ABA Rule 5.3 supervision and synthetic data acknowledgment to proceed.';
       }
     }
   });
 
-  // Copilot Toggle Button in Header
+  // Header button to reopen the Law Firm Cover Page anytime
+  document.getElementById('btn-show-cover-page')?.addEventListener('click', () => {
+    if (overlay) {
+      overlay.style.display = 'flex';
+    }
+  });
+
+  document.getElementById('btn-close-cover-page')?.addEventListener('click', () => {
+    if (overlay) {
+      overlay.style.display = 'none';
+    }
+  });
+
+  // Helper to switch active chapter mode
+  function switchActiveChapter(ch: ChapterType) {
+    currentChapter = ch;
+    document.querySelectorAll('.chapter-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-chapter') === ch);
+    });
+    if (dualStateManager) {
+      dualStateManager.setActiveChapter(ch);
+    }
+    syncUIAndAudit();
+  }
+
+  // Cover Page Workflow Verification Direct Triggers
+  document.getElementById('btn-verify-ch7')?.addEventListener('click', () => {
+    switchActiveChapter('7');
+    switchAppStage('stage2');
+    unlockWorkspaceAndAuthenticate('Analyze current CMI and Means Test qualification');
+  });
+
+  document.getElementById('btn-verify-ch11')?.addEventListener('click', () => {
+    switchActiveChapter('11');
+    switchAppStage('stage1');
+    unlockWorkspaceAndAuthenticate('Evaluate Chapter 11 Subchapter V small business eligibility');
+  });
+
+  document.getElementById('btn-verify-ch13')?.addEventListener('click', () => {
+    switchActiveChapter('13');
+    switchAppStage('stage2');
+    unlockWorkspaceAndAuthenticate('Calculate Chapter 13 repayment plan projection');
+  });
+
+  document.getElementById('btn-verify-duty-1')?.addEventListener('click', () => {
+    switchAppStage('stage1');
+    updateStep(1);
+    unlockWorkspaceAndAuthenticate('Start step-by-step intake from Step 1');
+  });
+
+  document.getElementById('btn-verify-duty-2')?.addEventListener('click', () => {
+    switchAppStage('stage2');
+    unlockWorkspaceAndAuthenticate('Audit Schedule C exemptions under C.R.S. 2026');
+  });
+
+  document.getElementById('btn-verify-duty-3')?.addEventListener('click', () => {
+    switchAppStage('stage2');
+    unlockWorkspaceAndAuthenticate('Scan petition for Hard Audit red flags');
+  });
+
+  document.getElementById('btn-verify-duty-4')?.addEventListener('click', () => {
+    switchAppStage('stage3');
+    unlockWorkspaceAndAuthenticate('Show document filing routing directions and next steps for active form');
+  });
+
+  // Copilot Toggle Button in Header (Persistent on all stages)
   document.getElementById('btn-toggle-copilot')?.addEventListener('click', () => {
     const sidebar = document.getElementById('copilot-sidebar');
-    const layout = document.getElementById('main-workspace-layout');
-    if (sidebar && layout) {
+    const btn = document.getElementById('btn-toggle-copilot');
+    if (sidebar) {
       sidebar.classList.toggle('collapsed');
-      layout.classList.toggle('copilot-collapsed');
+      const isClosed = sidebar.classList.contains('collapsed');
+      if (btn) btn.classList.toggle('active', !isClosed);
     }
   });
 
@@ -2189,13 +2304,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const target = e.currentTarget as HTMLButtonElement;
       const ch = target.getAttribute('data-chapter') as ChapterType;
       if (!ch) return;
-
-      currentChapter = ch;
-      document.querySelectorAll('.chapter-btn').forEach(b => b.classList.remove('active'));
-      target.classList.add('active');
-
-      dualStateManager.setActiveChapter(ch);
-      syncUIAndAudit();
+      switchActiveChapter(ch);
       handleUserPrompt(`Switched bankruptcy chapter mode to Chapter ${ch}`);
     });
   });

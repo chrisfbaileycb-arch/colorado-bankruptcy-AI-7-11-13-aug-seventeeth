@@ -161,7 +161,7 @@ h1 {
   gap: 0.5rem;
 }
 
-/* Stage Views Viewport */
+/* Stage Views Viewport & Layout */
 .stage-views-viewport {
   height: calc(100vh - 60px);
   width: 100vw;
@@ -171,11 +171,22 @@ h1 {
   position: relative;
 }
 
+.stages-content-area {
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  position: relative;
+  min-width: 0;
+}
+
 .stage-view {
   height: 100%;
   width: 100%;
   display: none;
   overflow: hidden;
+  flex: 1;
+  min-width: 0;
 }
 
 .stage-view.active {
@@ -183,7 +194,7 @@ h1 {
   flex-direction: column;
 }
 
-/* STAGE 1: 2-Column Split */
+/* STAGE 1: Intake Container */
 .stage1-container {
   display: flex;
   width: 100%;
@@ -191,16 +202,33 @@ h1 {
   overflow: hidden;
 }
 
-.stage1-container .copilot-sidebar {
-  width: 340px;
-  min-width: 340px;
+/* Copilot Sidebar (Persistent across all stages) */
+.copilot-sidebar {
+  width: 350px;
+  min-width: 350px;
+  max-width: 350px;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(15, 23, 42, 0.95);
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   overflow: hidden;
+  transition: all 0.25s ease;
+  z-index: 40;
   border-radius: 0;
+  padding: 1rem;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.35);
+  position: relative;
+}
+
+.copilot-sidebar.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  border-right: none !important;
+  opacity: 0;
+  pointer-events: none;
+  padding: 0 !important;
 }
 
 .stage1-intake-pane {
@@ -1305,127 +1333,725 @@ select option {
   font-size: 0.95rem;
 }
 
-/* B2B Law Firm Landing Page & Auth Gate */
+/* ========================================================================= */
+/* B2B LAW FIRM EXECUTIVE COVER PAGE & WORKSPACE PORTAL (FULL-PAGE AESTHETIC)*/
+/* Legal White, Tan / Antique Gold, and Deep Burgundy Aesthetic               */
+/* ========================================================================= */
+
 .landing-overlay {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: radial-gradient(circle at 50% 20%, hsl(220, 30%, 15%), var(--bg-dark));
+  background-color: #f7f4ed; /* Warm Luxury Legal Parchment Ivory */
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(112, 26, 43, 0.04) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(180, 83, 9, 0.05) 0px, transparent 50%),
+    radial-gradient(at 50% 20%, rgba(255, 255, 255, 0.85) 0px, transparent 100%);
   z-index: 9999;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  padding: 2rem;
+  justify-content: flex-start;
+  padding: 0;
+  margin: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  color: #1e293b;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  scrollbar-gutter: stable;
 }
 
-.landing-card {
-  max-width: 900px;
+.landing-card.law-firm-cover-card {
+  max-width: 1440px;
   width: 100%;
-  background: var(--panel-bg);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--panel-border);
-  border-radius: 16px;
-  padding: 2.5rem;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  min-height: 100vh;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  padding: 3.5rem 3.5rem 6rem 3.5rem;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-}
-
-.hero-header {
-  text-align: center;
-}
-
-.hero-header h1 {
-  font-size: 2.4rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin-bottom: 0.5rem;
-}
-
-.hero-header p {
-  color: var(--text-muted);
-  font-size: 1.1rem;
-  max-width: 650px;
+  gap: 3.5rem;
   margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .landing-card.law-firm-cover-card {
+    padding: 2.5rem 1.5rem 4rem 1.5rem;
+    gap: 2.5rem;
+  }
+}
+
+/* Return to Workspace Floating Header Button */
+#btn-close-cover-page {
+  background: #ffffff !important;
+  color: #701a2b !important;
+  border: 1.5px solid #d5c8b5 !important;
+  font-weight: 700 !important;
+  font-size: 0.88rem !important;
+  padding: 0.6rem 1.25rem !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 14px rgba(112, 26, 43, 0.08) !important;
+  transition: all 0.2s ease !important;
+}
+
+#btn-close-cover-page:hover {
+  background: #701a2b !important;
+  color: #ffffff !important;
+  border-color: #701a2b !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(112, 26, 43, 0.2) !important;
+}
+
+/* Cover Hero Header */
+.cover-hero-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  border-bottom: 2px solid #e7ded0;
+  padding-bottom: 2.5rem;
+  position: relative;
+}
+
+.cover-crest {
+  font-size: 3rem;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 2px solid #c5a059; /* Antique Gold */
+  border-radius: 50%;
+  box-shadow: 0 4px 16px rgba(112, 26, 43, 0.1);
+  margin-bottom: 0.25rem;
+}
+
+.cover-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .b2b-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fdf2f4;
+  border: 1.5px solid #f43f5e;
+  color: #881337; /* Rich Burgundy */
+  padding: 0.4rem 1.1rem;
+  border-radius: 30px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-family: 'Cinzel', serif;
+}
+
+.compliance-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fefce8;
+  border: 1.5px solid #ca8a04;
+  color: #854d0e; /* Deep Antique Gold / Tan */
+  padding: 0.4rem 1.1rem;
+  border-radius: 30px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-family: 'Cinzel', serif;
+}
+
+.cover-title {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 3.6rem;
+  font-weight: 800;
+  color: #581c2b; /* Regal Deep Burgundy */
+  background: none;
+  -webkit-text-fill-color: initial;
+  line-height: 1.1;
+  margin: 0.4rem 0 0 0;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 768px) {
+  .cover-title {
+    font-size: 2.4rem;
+  }
+}
+
+.cover-subtitle {
+  font-family: 'Cinzel', serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #92400e; /* Warm Tan / Saddle Amber */
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .cover-subtitle {
+    font-size: 1.05rem;
+  }
+}
+
+.cover-lead {
+  color: #334155;
+  font-size: 1.12rem;
+  max-width: 980px;
+  line-height: 1.7;
+  margin: 0.4rem 0 0 0;
+}
+
+.cover-lead strong {
+  color: #581c2b;
+  font-weight: 700;
+}
+
+.cover-value-banner {
+  background: #ffffff;
+  border: 1.5px solid #d8ccbb;
+  border-left: 6px solid #8b1d3b;
+  border-radius: 10px;
+  padding: 1rem 1.75rem;
+  color: #1e293b;
+  font-size: 1.02rem;
+  margin-top: 0.75rem;
   display: inline-block;
-  background: rgba(155, 75, 45, 0.2);
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  padding: 0.3rem 0.8rem;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: bold;
-  letter-spacing: 1px;
-  margin-bottom: 1rem;
+  box-shadow: 0 6px 20px rgba(112, 26, 43, 0.05);
+  line-height: 1.5;
 }
 
-.features-grid {
+.value-highlight {
+  font-weight: 800;
+  color: #8b1d3b;
+}
+
+/* 1. Colorado Chapters Grid (Spacious Legal Cards) */
+.cover-chapters-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
 }
 
-.feature-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 1.25rem;
+@media (max-width: 1024px) {
+  .cover-chapters-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.chapter-card {
+  background: #ffffff;
+  border: 1.5px solid #e2d7c7;
+  border-radius: 14px;
+  padding: 2.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  box-shadow: 0 6px 24px rgba(70, 30, 40, 0.04);
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.chapter-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #e2d7c7;
+  transition: background 0.25s ease;
+}
+
+.chapter-card:hover {
+  border-color: #8b1d3b;
+  box-shadow: 0 14px 36px rgba(112, 26, 43, 0.1);
+  transform: translateY(-3px);
+}
+
+.chapter-card:hover::before {
+  background: #8b1d3b;
+}
+
+.chapter-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.chapter-tag {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  letter-spacing: 0.08em;
+  font-family: 'Cinzel', serif;
+}
+
+.chapter-tag.ch7 {
+  background: #fdf2f4;
+  color: #881337;
+  border: 1.5px solid #fecdd3;
+}
+
+.chapter-tag.ch11 {
+  background: #fefce8;
+  color: #854d0e;
+  border: 1.5px solid #fef08a;
+}
+
+.chapter-tag.ch13 {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1.5px solid #bbf7d0;
+}
+
+.chapter-card h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.35rem;
+  color: #1e293b;
+  font-weight: 700;
+  margin: 0;
+}
+
+.chapter-card-desc {
+  font-size: 0.93rem;
+  color: #475569;
+  line-height: 1.65;
+  margin: 0;
+  flex: 1;
+}
+
+.chapter-card-features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: #701a2b;
+  font-weight: 700;
+  border-top: 1.5px solid #f1ece1;
+  padding-top: 1rem;
+}
+
+/* 2. Workflow Efficiency Analysis Section (Executive Ledger Table) */
+.workflow-analysis-section {
+  background: #ffffff;
+  border: 1.5px solid #e2d7c7;
+  border-radius: 16px;
+  padding: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  box-shadow: 0 8px 30px rgba(70, 30, 40, 0.05);
+}
+
+@media (max-width: 768px) {
+  .workflow-analysis-section {
+    padding: 1.5rem;
+  }
+}
+
+.workflow-analysis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  border-bottom: 1.5px solid #ede4d6;
+  padding-bottom: 1.5rem;
+}
+
+.section-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.65rem;
+  color: #581c2b;
+  font-weight: 800;
+  margin: 0 0 0.4rem 0;
+}
+
+.section-desc {
+  font-size: 0.95rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.efficiency-summary-badge {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(135deg, #701a2b 0%, #8b1d3b 100%);
+  border: 1.5px solid #581c2b;
+  padding: 0.85rem 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(112, 26, 43, 0.25);
+}
+
+.efficiency-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #fef08a; /* Warm Antique Gold */
+  line-height: 1;
+}
+
+.efficiency-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fdf2f4;
+  line-height: 1.35;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.workflow-table-container {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1.5px solid #e2d7c7;
+  background: #ffffff;
+}
+
+.workflow-analysis-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.workflow-analysis-table th {
+  background: #581c2b; /* Deep Burgundy Header */
+  color: #ffffff;
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 1.1rem 1.25rem;
+  border: none;
+  white-space: nowrap;
+}
+
+.workflow-analysis-table td {
+  padding: 1.25rem 1.25rem;
+  border-bottom: 1.5px solid #f1ece1;
+  vertical-align: top;
+  color: #1e293b;
+  line-height: 1.5;
+}
+
+.workflow-analysis-table tbody tr:nth-child(even) {
+  background-color: #faf7f2;
+}
+
+.workflow-analysis-table tbody tr:hover td {
+  background-color: #f5efe6;
+}
+
+.workflow-subtext {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-top: 0.35rem;
+  font-style: italic;
+}
+
+.workflow-detail {
+  font-size: 0.85rem;
+  color: #475569;
+  margin-top: 0.45rem;
+  line-height: 1.45;
+}
+
+.time-tag {
+  display: inline-block;
+  font-weight: 800;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+}
+
+.time-tag.traditional {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1.5px solid #fca5a5;
+}
+
+.time-tag.automated {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1.5px solid #86efac;
+}
+
+.savings-tag {
+  font-weight: 800;
+  color: #8b1d3b;
+  font-size: 0.95rem;
+}
+
+.savings-hours {
+  font-size: 0.82rem;
+  color: #15803d;
+  font-weight: 700;
+  margin-top: 0.25rem;
+}
+
+/* 3. Cover Bottom Grid: Paralegal Toolkit (Left) + Attorney Supervisor (Bottom Right) */
+.cover-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+  align-items: stretch;
+}
+
+@media (max-width: 1024px) {
+  .cover-bottom-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+.cover-paralegal-box {
+  background: #ffffff;
+  border: 1.5px solid #e2d7c7;
+  border-radius: 16px;
+  padding: 2.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 8px 30px rgba(70, 30, 40, 0.05);
+}
+
+.box-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1.5px solid #f1ece1;
+  padding-bottom: 1.1rem;
+}
+
+.box-icon {
+  font-size: 1.8rem;
+}
+
+.box-header h4 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.25rem;
+  color: #581c2b;
+  margin: 0 0 0.2rem 0;
+  font-weight: 700;
+}
+
+.box-header p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.paralegal-tools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tool-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #334155;
+  background: #faf8f5;
+  border: 1px solid #ede5d8;
+  padding: 0.9rem 1.1rem;
   border-radius: 10px;
 }
 
-.feature-box h4 {
-  color: #fff;
-  margin-bottom: 0.4rem;
-  font-size: 1rem;
+.tool-bullet {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+  margin-top: -2px;
 }
 
-.feature-box p {
-  color: var(--text-muted);
+.tool-item strong {
+  color: #1e293b;
+  display: block;
+  font-size: 0.92rem;
+}
+
+.tool-item span {
+  color: #64748b;
   font-size: 0.85rem;
-  line-height: 1.4;
 }
 
-.auth-gate-box {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--panel-border);
-  padding: 1.75rem;
-  border-radius: 12px;
-  text-align: center;
-  max-width: 480px;
-  margin: 0 auto;
-  width: 100%;
+/* Attorney Registration Box (Positioned at bottom right) */
+.auth-gate-box.attorney-registration-box {
+  background: #ffffff;
+  border: 2px solid #8b1d3b; /* Distinct Burgundy Border */
+  border-radius: 16px;
+  padding: 2.25rem;
+  box-shadow: 0 12px 35px rgba(112, 26, 43, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  max-width: 100%;
+  margin: 0;
+  text-align: left;
 }
 
-.auth-gate-box h3 {
-  margin-bottom: 0.5rem;
-  font-size: 1.2rem;
+.auth-box-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1.5px solid #f1ece1;
+  padding-bottom: 1.1rem;
 }
 
-.auth-gate-box p {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin-bottom: 1.25rem;
+.seal-icon {
+  font-size: 2rem;
 }
 
-.auth-input-group {
+.auth-box-header h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.35rem;
+  color: #581c2b;
+  margin: 0 0 0.2rem 0;
+  font-weight: 800;
+}
+
+.auth-box-subtitle {
+  font-size: 0.82rem;
+  color: #854d0e; /* Deep Gold / Tan */
+  font-weight: 700;
+  font-family: 'Cinzel', serif;
+  margin: 0;
+}
+
+.attorney-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.auth-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .auth-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-group-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-group-compact label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: 'Cinzel', serif;
+}
+
+.form-input-sm {
+  background: #faf8f5;
+  border: 1.5px solid #d5c8b5;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  color: #0f172a;
+  font-size: 0.92rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.form-input-sm:focus {
+  border-color: #8b1d3b;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(139, 29, 59, 0.12);
+}
+
+.auth-checkboxes {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  background: #faf7f2;
+  border: 1px solid #e7decb;
+  padding: 1rem;
+  border-radius: 10px;
+}
+
+.checkbox-label-compact {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+  color: #334155;
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.checkbox-label-compact input {
+  margin-top: 3px;
+  cursor: pointer;
+  accent-color: #8b1d3b;
+  width: 16px;
+  height: 16px;
+}
+
+.btn-enter-portal {
+  width: 100%;
+  padding: 1rem 1.5rem;
+  font-size: 1.08rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: linear-gradient(135deg, #701a2b 0%, #8b1d3b 100%);
+  border: 1.5px solid #581c2b;
+  border-radius: 10px;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(112, 26, 43, 0.35);
+  transition: all 0.2s ease;
+  letter-spacing: 0.02em;
+}
+
+.btn-enter-portal:hover {
+  background: linear-gradient(135deg, #581c2b 0%, #701a2b 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(112, 26, 43, 0.45);
 }
 
 .auth-error {
-  color: var(--danger);
+  color: #991b1b;
   font-size: 0.85rem;
-  margin-top: 0.5rem;
+  background: #fee2e2;
+  border: 1.5px solid #fca5a5;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
   display: none;
+  font-weight: 600;
 }
 
 .item-list-container {
