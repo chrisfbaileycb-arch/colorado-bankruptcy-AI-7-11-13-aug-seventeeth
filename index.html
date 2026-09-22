@@ -361,6 +361,9 @@
 
       <!-- RIGHT: STATUS BADGES & FAST ACTIONS -->
       <div class="header-right-block">
+        <button type="button" id="btn-header-autopilot" class="btn btn-accent btn-sm" style="display:flex; align-items:center; gap:6px; font-weight:700; background:linear-gradient(135deg, #0284c7, #2563eb); border:none;" title="Run Full Autonomous AI Autopilot Across All Steps">
+          <span>⚡ AI Autopilot</span>
+        </button>
         <button type="button" id="btn-toggle-copilot" class="btn btn-secondary btn-sm active" style="display:flex; align-items:center; gap:5px;" title="Toggle Bankruptcy Filing Copilot Sidebar Agent">
           <span class="copilot-pulse-dot" style="width:7px; height:7px;"></span> <span>🤖 Sidebar Agent</span>
         </button>
@@ -530,6 +533,104 @@
                     <option value="16">Step 16: Attorney Review, ECF Gateway & Email Outbox</option>
                   </select>
                   <span class="step-indicator" id="step-indicator">Step 1 of 16</span>
+                </div>
+              </div>
+
+              <!-- ========================================================================= -->
+              <!-- AUTONOMOUS BANKRUPTCY WORKFLOW AGENT & PORTIONED FORMS HUB               -->
+              <!-- ========================================================================= -->
+              <div class="agent-autopilot-banner card" id="agent-autopilot-banner">
+                <div class="agent-banner-header">
+                  <div class="agent-identity">
+                    <span class="agent-pulse-icon">🤖</span>
+                    <div>
+                      <div class="agent-badge-title">AUTONOMOUS BANKRUPTCY WORKFLOW AGENT</div>
+                      <h3 style="margin:2px 0 0 0; font-size:1.15rem; color:#f8fafc;">Autonomous Petition Execution & Cross-Pollination Engine</h3>
+                    </div>
+                  </div>
+                  <div class="agent-approval-gate" id="agent-approval-gate-badge">
+                    <span class="status-pill pending" id="agent-approval-status-pill" style="background:rgba(234,179,8,0.2); color:#fbbf24; border:1px solid rgba(234,179,8,0.4); padding:4px 10px; border-radius:9999px; font-size:0.75rem; font-weight:700; display:flex; align-items:center; gap:5px;">
+                      <span>⏳ WAITING FOR SUPERVISING ATTORNEY APPROVAL (ABA RULE 5.3 GATE)</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="agent-controls-row">
+                  <button type="button" id="btn-agent-run-autopilot" class="btn btn-accent" style="font-weight:700; display:flex; align-items:center; gap:6px; background:linear-gradient(135deg, #0284c7, #2563eb); border:none;">
+                    <span>⚡ Run Full AI Autopilot (Start to Finish)</span>
+                  </button>
+                  <button type="button" id="btn-agent-pause-autopilot" class="btn btn-secondary" style="display:none;">
+                    <span>⏸️ Pause</span>
+                  </button>
+                  <button type="button" id="btn-agent-execute-step" class="btn btn-primary" style="display:flex; align-items:center; gap:6px;">
+                    <span>▶️ Execute Active Step</span>
+                  </button>
+                  <button type="button" id="btn-agent-ask-question" class="btn btn-secondary" style="display:flex; align-items:center; gap:6px;">
+                    <span>❓ Ask Procedural Question</span>
+                  </button>
+                  <button type="button" id="btn-agent-toggle-voice" class="btn btn-secondary" style="display:flex; align-items:center; gap:6px;">
+                    <span id="agent-voice-icon">🔊</span> <span id="agent-voice-label">Voice: ON</span>
+                  </button>
+                  <button type="button" id="btn-agent-reset" class="btn btn-secondary" title="Reset Autopilot">
+                    <span>🔄 Reset</span>
+                  </button>
+                </div>
+
+                <!-- Agent Execution Progress & Live Narration Bar -->
+                <div class="agent-progress-wrapper" style="margin-top:10px;">
+                  <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:4px;">
+                    <span id="agent-progress-label" style="color:#94a3b8; font-weight:600;">Agent Progress: Step 1 of 16 (0%)</span>
+                    <span id="agent-action-pill" style="color:#38bdf8; font-family:monospace;">Ready to execute</span>
+                  </div>
+                  <div class="progress-bar-bg" style="height:6px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden;">
+                    <div id="agent-progress-fill" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.3s ease;"></div>
+                  </div>
+                </div>
+
+                <!-- Interactive Procedural Question Box (Shown when question is asked) -->
+                <div id="agent-interactive-question-box" class="agent-question-card" style="display:none; margin-top:12px; background:rgba(14,165,233,0.12); border:1px solid rgba(14,165,233,0.35); padding:12px 14px; border-radius:8px;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div>
+                      <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:#38bdf8; font-weight:700;">
+                        ⚖️ Procedural Statutory Question &bull; <span id="agent-question-statute">28 U.S.C. § 1408</span>
+                      </div>
+                      <div id="agent-question-text" style="font-size:0.95rem; font-weight:600; color:#f8fafc; margin-top:3px;">
+                        Has Debtor resided within the District of Colorado for the greater part of the last 180 days?
+                      </div>
+                    </div>
+                    <button type="button" id="btn-close-question" class="btn-icon" style="background:transparent; border:none; color:#94a3b8; cursor:pointer;" title="Dismiss question">✕</button>
+                  </div>
+                  <div id="agent-question-options" class="agent-options-row" style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+                    <!-- Option buttons rendered dynamically -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Active Step Portioned Form & Delivery Routing Bar -->
+              <div class="portioned-form-banner" id="portioned-form-banner" style="margin-top:14px; margin-bottom:18px; background:rgba(30,41,59,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px 14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <span class="badge-mini" id="portioned-step-tag" style="background:#0284c7; color:#fff; font-weight:bold;">Step 1 Form</span>
+                      <h4 id="portioned-form-title" style="margin:0; font-size:0.95rem; color:#f8fafc;">Official Form 101: Voluntary Petition (Part 1–8)</h4>
+                      <span id="portioned-docket-badge" class="badge-mini" style="background:#22c55e; color:#000;">Public Docket</span>
+                    </div>
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">
+                      <strong>Signatures:</strong> <span id="portioned-signatures-desc" style="color:#cbd5e1;">Debtor 1 (/s/) & Supervising Attorney (/s/ CO Bar #)</span> &bull; 
+                      <strong>Delivery:</strong> <span id="portioned-delivery-desc" style="color:#cbd5e1;">NextGen CM/ECF Portal (ecf.cob.uscourts.gov)</span>
+                    </div>
+                    <div style="font-size:0.75rem; color:#60a5fa; margin-top:3px;">
+                      <strong>Cross-Pollinates:</strong> <span id="portioned-crosspoll-desc">Master Caption, Form 101, Form 121, Sched A/B, Matrix</span>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" id="btn-preview-portioned-form" class="btn btn-secondary btn-sm" style="display:flex; align-items:center; gap:4px;">
+                      <span>👁️ Preview Form</span>
+                    </button>
+                    <button type="button" id="btn-download-portioned-form" class="btn btn-accent btn-sm" style="display:flex; align-items:center; gap:4px;">
+                      <span>📥 Download Form PDF</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 

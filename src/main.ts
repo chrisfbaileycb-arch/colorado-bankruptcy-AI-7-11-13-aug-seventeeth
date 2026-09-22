@@ -44,6 +44,9 @@ import {
   renderCourtFormHtml,
   DualStateManager,
   BankruptcyCopilotEngine,
+  BankruptcyAutopilotAgent,
+  AGENT_STEP_EXECUTIONS,
+  type AgentStepExecution,
   getDocumentRoutingInfo,
   renderPrintableRoutingSlipHtml,
   DEFAULT_SENDER_VESSELS,
@@ -84,6 +87,7 @@ import { createSampleMasterCaseData, fw } from '../tests/helpers/sample-case';
 // Global Engine Singletons
 let dualStateManager: DualStateManager;
 let copilotEngine: BankruptcyCopilotEngine;
+let autopilotAgent: BankruptcyAutopilotAgent;
 
 let currentStep = 1;
 let activeFormTab = 'form101';
@@ -1423,7 +1427,402 @@ function updateStep(newStep: number) {
   if (nextBtn) nextBtn.style.display = currentStep === 17 ? 'none' : 'inline-block';
   if (genBtn) genBtn.style.display = currentStep === 17 ? 'inline-block' : 'none';
 
+  updatePortionedFormBanner(currentStep);
   updateDOMSummaries();
+}
+
+function updatePortionedFormBanner(stepNumber: number) {
+  const execution = AGENT_STEP_EXECUTIONS[stepNumber];
+  if (!execution) return;
+
+  const stepTag = document.getElementById('portioned-step-tag');
+  const title = document.getElementById('portioned-form-title');
+  const docket = document.getElementById('portioned-docket-badge');
+  const signatures = document.getElementById('portioned-signatures-desc');
+  const delivery = document.getElementById('portioned-delivery-desc');
+  const crosspoll = document.getElementById('portioned-crosspoll-desc');
+
+  if (stepTag) stepTag.innerText = `Step ${stepNumber} Form`;
+  if (title) title.innerText = execution.officialName;
+  if (docket) {
+    if (execution.docketStatus === 'SEALED_RESTRICTED') {
+      docket.innerText = '🔒 Sealed Restricted Event';
+      docket.style.background = '#ef4444';
+      docket.style.color = '#fff';
+    } else if (execution.docketStatus === 'PUBLIC_DOCKET') {
+      docket.innerText = 'Public Docket';
+      docket.style.background = '#22c55e';
+      docket.style.color = '#000';
+    } else {
+      docket.innerText = 'Informational Schedule';
+      docket.style.background = '#3b82f6';
+      docket.style.color = '#fff';
+    }
+  }
+  if (signatures) signatures.innerText = execution.signaturesRequired;
+  if (delivery) delivery.innerText = `${execution.deliveryRouting.primaryMethod} (${execution.deliveryRouting.details})`;
+  if (crosspoll) crosspoll.innerText = execution.crossPollinationTargets.join(' → ');
+}
+
+interface IntentionItem {
+  id: string;
+  creditorName: string;
+  propertyDescription: string;
+  intention: 'RETAIN_REAFFIRM' | 'RETAIN_PAY' | 'SURRENDER' | 'REDEEM';
+}
+
+const intentionItems: IntentionItem[] = [
+  {
+    id: 'int_1',
+    creditorName: 'Chase Home Lending',
+    propertyDescription: '1420 S. University Blvd, Denver, CO 80210 (1st Mortgage Lien)',
+    intention: 'RETAIN_PAY'
+  },
+  {
+    id: 'int_2',
+    creditorName: 'Ally Financial',
+    propertyDescription: '2021 Subaru Outback AWD (Purchase Money Motor Vehicle Lien)',
+    intention: 'RETAIN_REAFFIRM'
+  }
+];
+
+function renderIntentions() {
+  const container = document.getElementById('stmt-intention-container');
+  if (!container) return;
+
+  container.innerHTML = intentionItems.map(item => `
+    <div class="card" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:12px; margin-bottom:8px; border-radius:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:#f8fafc;">${item.creditorName}</strong>
+        <span class="badge-mini" style="background:#0284c7; color:#fff;">${item.intention.replace('_', ' ')}</span>
+      </div>
+      <div style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;">${item.propertyDescription}</div>
+      <div style="font-size:0.75rem; color:#94a3b8; margin-top:4px;">
+        11 U.S.C. § 521(a)(2) Filing Deadline: 30 days from petition date &bull; Reaffirmation hearing scheduled under § 524(c).
+      </div>
+    </div>
+  `).join('');
+}
+
+function populateStepDomInputs(stepNumber: number) {
+  switch (stepNumber) {
+    case 1: {
+      const fn = document.getElementById('first-name') as HTMLInputElement;
+      const mn = document.getElementById('middle-name') as HTMLInputElement;
+      const ln = document.getElementById('last-name') as HTMLInputElement;
+      const ssn = document.getElementById('ssn-full') as HTMLInputElement;
+      const street = document.getElementById('street-address') as HTMLInputElement;
+      const city = document.getElementById('city') as HTMLInputElement;
+      const st = document.getElementById('state') as HTMLInputElement;
+      const zip = document.getElementById('zip-code') as HTMLInputElement;
+      const county = document.getElementById('county') as HTMLInputElement;
+      if (fn) fn.value = 'Jane';
+      if (mn) mn.value = 'Marie';
+      if (ln) ln.value = 'Doe';
+      if (ssn) ssn.value = '987-65-4321';
+      if (street) street.value = '1420 S. University Blvd';
+      if (city) city.value = 'Denver';
+      if (st) st.value = 'CO';
+      if (zip) zip.value = '80210';
+      if (county) county.value = 'Denver';
+      break;
+    }
+    case 2: {
+      const jointToggle = document.getElementById('has-joint-debtor-toggle') as HTMLInputElement;
+      if (jointToggle) jointToggle.checked = false;
+      break;
+    }
+    case 3: {
+      state.realProperty = [
+        {
+          id: 're_1',
+          address: '1420 S. University Blvd, Denver, CO 80210',
+          legalDescription: 'Lot 14, Block 8, University Heights Addition',
+          nature: 'SINGLE_FAMILY',
+          ownership: 'FEE_SIMPLE',
+          currentValue: 415000,
+          totalLiens: 265000,
+          netEquity: 150000
+        }
+      ];
+      renderRealProperty();
+      break;
+    }
+    case 4: {
+      state.personalProperty = [
+        {
+          id: 'pp_1',
+          category: 'VEHICLE',
+          lineNumber: '3',
+          description: '2021 Subaru Outback AWD (48,000 mi, VIN: 4S4BSANC3M3129841)',
+          currentValue: 21500
+        },
+        {
+          id: 'pp_2',
+          category: 'FINANCIAL_ACCOUNT',
+          lineNumber: '16',
+          description: 'FirstBank Checking Account (Acct ending #4812)',
+          currentValue: 1420.50
+        },
+        {
+          id: 'pp_3',
+          category: 'HOUSEHOLD_GOODS',
+          lineNumber: '6',
+          description: 'Living room, bedroom, and kitchen household goods & furnishings',
+          currentValue: 3200
+        },
+        {
+          id: 'pp_4',
+          category: 'OTHER',
+          lineNumber: '7',
+          description: 'Personal computer, smartphone, smart television',
+          currentValue: 1100
+        },
+        {
+          id: 'pp_5',
+          category: 'OTHER',
+          lineNumber: '8',
+          description: 'Necessary clothing and wearing apparel',
+          currentValue: 900
+        },
+        {
+          id: 'pp_6',
+          category: 'RETIREMENT_ACCOUNT',
+          lineNumber: '21',
+          description: 'ERISA Qualified Employer 401(k) Retirement Plan',
+          currentValue: 38400
+        }
+      ];
+      renderPersonalProperty();
+      break;
+    }
+    case 5: {
+      state.exemptions = [
+        {
+          id: 'ex_1',
+          propertyRefId: 're_1',
+          description: 'Homestead Exemption in Principal Residence',
+          statuteCitation: 'C.R.S. § 38-41-201',
+          claimedAmount: 150000
+        },
+        {
+          id: 'ex_2',
+          propertyRefId: 'pp_1',
+          description: 'Motor Vehicle Exemption (Single Debtor)',
+          statuteCitation: 'C.R.S. § 13-54-102(1)(j)(I)',
+          claimedAmount: 12000
+        },
+        {
+          id: 'ex_3',
+          propertyRefId: 'pp_3',
+          description: 'Household Goods and Furnishings Exemption',
+          statuteCitation: 'C.R.S. § 13-54-102(1)(c)',
+          claimedAmount: 3200
+        },
+        {
+          id: 'ex_4',
+          propertyRefId: 'pp_5',
+          description: 'Wearing Apparel Necessary Exemption',
+          statuteCitation: 'C.R.S. § 13-54-102(1)(a)',
+          claimedAmount: 900
+        },
+        {
+          id: 'ex_5',
+          propertyRefId: 'pp_6',
+          description: 'Qualified ERISA / State Retirement Account (100% Exempt)',
+          statuteCitation: 'C.R.S. § 13-54-102(1)(s)',
+          claimedAmount: 38400
+        }
+      ];
+      renderExemptions();
+      break;
+    }
+    case 6: {
+      state.securedClaims = [
+        {
+          id: 'sec_1',
+          creditorName: 'Chase Home Lending',
+          mailingAddress: 'PO Box 15298, Wilmington, DE 19850',
+          accountNumber: '*4109',
+          collateralPropertyRefId: 're_1',
+          collateralDescription: '1420 S. University Blvd, Denver, CO 80210',
+          collateralValue: 415000,
+          totalClaimAmount: 265000,
+          securedAmount: 265000,
+          unsecuredAmount: 0
+        },
+        {
+          id: 'sec_2',
+          creditorName: 'Ally Financial',
+          mailingAddress: 'PO Box 380901, Bloomington, MN 55438',
+          accountNumber: '*8921',
+          collateralPropertyRefId: 'pp_1',
+          collateralDescription: '2021 Subaru Outback AWD',
+          collateralValue: 21500,
+          totalClaimAmount: 9500,
+          securedAmount: 9500,
+          unsecuredAmount: 0
+        }
+      ];
+      renderSecuredClaims();
+      break;
+    }
+    case 7: {
+      state.unsecuredClaims = [
+        {
+          id: 'unsec_1',
+          claimType: 'NON_PRIORITY',
+          creditorName: 'Chase Bank USA',
+          mailingAddress: 'PO Box 15123, Wilmington, DE 19850',
+          accountNumber: '*8912',
+          dateIncurred: '2024-2026',
+          description: 'Consumer Credit Card Revolving Debt',
+          totalClaimAmount: 8450,
+          priorityAmount: 0,
+          isContingent: false,
+          isUnliquidated: false,
+          isDisputed: false,
+          hasCodebtor: false
+        },
+        {
+          id: 'unsec_2',
+          claimType: 'NON_PRIORITY',
+          creditorName: 'Discover Financial Services',
+          mailingAddress: 'PO Box 3001, New Albany, OH 43054',
+          accountNumber: '*4102',
+          dateIncurred: '2023-2025',
+          description: 'Credit Card Purchases',
+          totalClaimAmount: 4280,
+          priorityAmount: 0,
+          isContingent: false,
+          isUnliquidated: false,
+          isDisputed: false,
+          hasCodebtor: false
+        },
+        {
+          id: 'unsec_3',
+          claimType: 'NON_PRIORITY',
+          creditorName: 'UCHealth University Hospital',
+          mailingAddress: '12605 E 16th Ave, Aurora, CO 80045',
+          accountNumber: '*7710',
+          dateIncurred: '2025',
+          description: 'Out-of-pocket medical services',
+          totalClaimAmount: 3120,
+          priorityAmount: 0,
+          isContingent: false,
+          isUnliquidated: false,
+          isDisputed: false,
+          hasCodebtor: false
+        },
+        {
+          id: 'unsec_4',
+          claimType: 'NON_PRIORITY',
+          creditorName: 'Synchrony Bank / Amazon',
+          mailingAddress: 'PO Box 965015, Orlando, FL 32896',
+          accountNumber: '*3391',
+          dateIncurred: '2024-2025',
+          description: 'Retail Revolving Account',
+          totalClaimAmount: 1850,
+          priorityAmount: 0,
+          isContingent: false,
+          isUnliquidated: false,
+          isDisputed: false,
+          hasCodebtor: false
+        }
+      ];
+      renderUnsecuredClaims();
+      break;
+    }
+    case 8: {
+      state.contracts = [
+        {
+          id: 'cntr_1',
+          counterpartyName: 'Comcast Business Internet & Cable',
+          counterpartyAddress: '1701 John F Kennedy Blvd, Philadelphia, PA 19103',
+          description: 'Residential High-Speed Fiber Internet Service Agreement (24 Mo Term)',
+          expirationDate: '2026-11-30',
+          intention: 'ASSUME'
+        }
+      ];
+      renderContracts();
+      break;
+    }
+    case 9: {
+      state.codebtors = [];
+      renderCodebtors();
+      break;
+    }
+    case 10: {
+      const gross = document.getElementById('d1-monthly-gross') as HTMLInputElement;
+      const tax = document.getElementById('d1-payroll-tax') as HTMLInputElement;
+      const ret = document.getElementById('d1-payroll-401k') as HTMLInputElement;
+      if (gross) gross.value = '5850';
+      if (tax) tax.value = '1220';
+      if (ret) ret.value = '280';
+      break;
+    }
+    case 11: {
+      const rent = document.getElementById('j-rent-mortgage') as HTMLInputElement;
+      const food = document.getElementById('j-food-clothing') as HTMLInputElement;
+      const trans = document.getElementById('j-transportation') as HTMLInputElement;
+      const util = document.getElementById('j-utilities') as HTMLInputElement;
+      const med = document.getElementById('j-medical') as HTMLInputElement;
+      const ins = document.getElementById('j-insurance') as HTMLInputElement;
+      if (rent) rent.value = '1850';
+      if (food) food.value = '650';
+      if (trans) trans.value = '320';
+      if (util) util.value = '280';
+      if (med) med.value = '150';
+      if (ins) ins.value = '180';
+      break;
+    }
+    case 12: {
+      const sepToggle = document.getElementById('has-separate-household-toggle') as HTMLInputElement;
+      if (sepToggle) sepToggle.checked = false;
+      break;
+    }
+    case 13: {
+      const sofaPrior = document.getElementById('sofa-prior-filing-check') as HTMLInputElement;
+      const sofaLaw = document.getElementById('sofa-lawsuits-check') as HTMLInputElement;
+      const sofaTrans = document.getElementById('sofa-property-transfers-check') as HTMLInputElement;
+      if (sofaPrior) sofaPrior.checked = false;
+      if (sofaLaw) sofaLaw.checked = false;
+      if (sofaTrans) sofaTrans.checked = false;
+      break;
+    }
+    case 14: {
+      renderIntentions();
+      break;
+    }
+    case 15: {
+      const m1 = document.getElementById('cmi-m1') as HTMLInputElement;
+      const m2 = document.getElementById('cmi-m2') as HTMLInputElement;
+      const m3 = document.getElementById('cmi-m3') as HTMLInputElement;
+      const m4 = document.getElementById('cmi-m4') as HTMLInputElement;
+      const m5 = document.getElementById('cmi-m5') as HTMLInputElement;
+      const m6 = document.getElementById('cmi-m6') as HTMLInputElement;
+      if (m1) m1.value = '5850';
+      if (m2) m2.value = '5850';
+      if (m3) m3.value = '5850';
+      if (m4) m4.value = '5850';
+      if (m5) m5.value = '5850';
+      if (m6) m6.value = '5850';
+      break;
+    }
+    case 16: {
+      const attName = document.getElementById('attorney-name') as HTMLInputElement;
+      const attBar = document.getElementById('attorney-bar') as HTMLInputElement;
+      const attFirm = document.getElementById('attorney-firm') as HTMLInputElement;
+      const attDecl = document.getElementById('attorney-declaration-check') as HTMLInputElement;
+      if (attName) attName.value = 'Christopher Bailey, Esq.';
+      if (attBar) attBar.value = 'CO-49182';
+      if (attFirm) attFirm.value = 'Mile High Bankruptcy Law Group';
+      if (attDecl) attDecl.checked = true;
+      break;
+    }
+    default:
+      break;
+  }
 }
 
 function appendCopilotMessage(msg: CopilotMessage) {
@@ -2055,11 +2454,222 @@ function triggerDownloadAllPacket() {
   URL.revokeObjectURL(url);
 }
 
+function initAutopilotAgentUI() {
+  function setApprovalGateStatus(isApproved: boolean) {
+    const pill = document.getElementById('agent-approval-status-pill');
+    if (pill) {
+      if (isApproved) {
+        pill.innerHTML = '<span>✅ ATTORNEY SIGNED & APPROVED — CM/ECF DOCKET READY (CO Bar #49182)</span>';
+        pill.style.background = 'rgba(34,197,94,0.2)';
+        pill.style.color = '#4ade80';
+        pill.style.borderColor = 'rgba(34,197,94,0.4)';
+      } else {
+        pill.innerHTML = '<span>⏳ WAITING FOR SUPERVISING ATTORNEY APPROVAL (ABA RULE 5.3 GATE)</span>';
+        pill.style.background = 'rgba(234,179,8,0.2)';
+        pill.style.color = '#fbbf24';
+        pill.style.borderColor = 'rgba(234,179,8,0.4)';
+      }
+    }
+  }
+
+  autopilotAgent.setCallbacks(
+    (step: number, execution: AgentStepExecution) => {
+      updateStep(step);
+      populateStepDomInputs(step);
+      updatePortionedFormBanner(step);
+
+      const pct = Math.round((step / 16) * 100);
+      const fillEl = document.getElementById('agent-progress-fill');
+      const labelEl = document.getElementById('agent-progress-label');
+      const actionEl = document.getElementById('agent-action-pill');
+
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (labelEl) labelEl.innerText = `Agent Progress: Step ${step} of 16 (${pct}%)`;
+      if (actionEl) actionEl.innerText = `⚡ ${execution.title}`;
+
+      speakAssistantResponse(`${execution.title}. ${execution.actionSummary}`);
+
+      if (step === 16) {
+        setApprovalGateStatus(false);
+      }
+    },
+    (statusText: string, isWaitingApproval: boolean) => {
+      const actionEl = document.getElementById('agent-action-pill');
+      if (actionEl) actionEl.innerText = statusText;
+      setApprovalGateStatus(!isWaitingApproval);
+    },
+    () => {
+      const actionEl = document.getElementById('agent-action-pill');
+      if (actionEl) actionEl.innerText = '✓ Autopilot Finished — Gated at Attorney Approval';
+      const runBtn = document.getElementById('btn-agent-run-autopilot');
+      const pauseBtn = document.getElementById('btn-agent-pause-autopilot');
+      if (runBtn) runBtn.style.display = 'flex';
+      if (pauseBtn) pauseBtn.style.display = 'none';
+      setApprovalGateStatus(false);
+    }
+  );
+
+  // Header Autopilot Button
+  document.getElementById('btn-header-autopilot')?.addEventListener('click', () => {
+    const overlay = document.getElementById('landing-overlay');
+    if (overlay) overlay.style.display = 'none';
+    switchAppStage('stage1');
+    const runBtn = document.getElementById('btn-agent-run-autopilot');
+    const pauseBtn = document.getElementById('btn-agent-pause-autopilot');
+    if (runBtn) runBtn.style.display = 'none';
+    if (pauseBtn) pauseBtn.style.display = 'flex';
+    autopilotAgent.startAutopilot(1);
+  });
+
+  // Run Autopilot Button
+  const runBtn = document.getElementById('btn-agent-run-autopilot');
+  const pauseBtn = document.getElementById('btn-agent-pause-autopilot');
+  runBtn?.addEventListener('click', () => {
+    runBtn.style.display = 'none';
+    if (pauseBtn) pauseBtn.style.display = 'flex';
+    autopilotAgent.startAutopilot(currentStep);
+  });
+
+  // Pause Autopilot Button
+  pauseBtn?.addEventListener('click', () => {
+    autopilotAgent.pauseAutopilot();
+    pauseBtn.style.display = 'none';
+    if (runBtn) runBtn.style.display = 'flex';
+  });
+
+  // Execute Single Active Step Button
+  document.getElementById('btn-agent-execute-step')?.addEventListener('click', () => {
+    autopilotAgent.executeSingleStep(currentStep);
+    populateStepDomInputs(currentStep);
+    updateDOMSummaries();
+    if (currentStep < 16) {
+      updateStep(currentStep + 1);
+      updatePortionedFormBanner(currentStep);
+    }
+  });
+
+  // Interactive Procedural Question Box
+  const questionBox = document.getElementById('agent-interactive-question-box');
+  const questionStatute = document.getElementById('agent-question-statute');
+  const questionText = document.getElementById('agent-question-text');
+  const questionOptions = document.getElementById('agent-question-options');
+  const closeQuestionBtn = document.getElementById('btn-close-question');
+
+  closeQuestionBtn?.addEventListener('click', () => {
+    if (questionBox) questionBox.style.display = 'none';
+  });
+
+  document.getElementById('btn-agent-ask-question')?.addEventListener('click', () => {
+    const execution = AGENT_STEP_EXECUTIONS[currentStep];
+    if (!execution || !questionBox || !questionStatute || !questionText || !questionOptions) return;
+
+    questionStatute.innerText = execution.proceduralQuestion.citation;
+    questionText.innerText = execution.proceduralQuestion.question;
+    questionOptions.innerHTML = execution.proceduralQuestion.options.map((opt, idx) => `
+      <button type="button" class="btn-question-option" data-opt-idx="${idx}">
+        ${opt.label}
+      </button>
+    `).join('');
+
+    questionBox.style.display = 'block';
+
+    questionOptions.querySelectorAll('.btn-question-option').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = Number((e.currentTarget as HTMLElement).getAttribute('data-opt-idx'));
+        const opt = execution.proceduralQuestion.options[idx];
+        if (opt) {
+          const userMsg: CopilotMessage = {
+            id: `q-ans-${Date.now()}`,
+            role: 'user',
+            content: `Selected: **${opt.label}**`,
+            timestamp: new Date().toISOString()
+          };
+          appendCopilotMessage(userMsg);
+
+          const replyMsg: CopilotMessage = {
+            id: `q-reply-${Date.now()}`,
+            role: 'assistant',
+            content: `✓ **Procedural Finding Registered** [${execution.proceduralQuestion.citation}]: ${opt.actionText}`,
+            timestamp: new Date().toISOString()
+          };
+          appendCopilotMessage(replyMsg);
+          speakAssistantResponse(opt.actionText);
+
+          questionBox.style.display = 'none';
+          updateDOMSummaries();
+        }
+      });
+    });
+
+    speakAssistantResponse(execution.proceduralQuestion.question);
+  });
+
+  // Voice Mute Toggle Button
+  const voiceToggleBtn = document.getElementById('btn-agent-toggle-voice');
+  const voiceIcon = document.getElementById('agent-voice-icon');
+  const voiceLabel = document.getElementById('agent-voice-label');
+  const sidebarMuteBtn = document.getElementById('btn-mute-speech');
+
+  voiceToggleBtn?.addEventListener('click', () => {
+    isVoiceMuted = !isVoiceMuted;
+    if (voiceIcon) voiceIcon.innerText = isVoiceMuted ? '🔇' : '🔊';
+    if (voiceLabel) voiceLabel.innerText = isVoiceMuted ? 'Voice: MUTED' : 'Voice: ON';
+    if (sidebarMuteBtn) {
+      sidebarMuteBtn.innerText = isVoiceMuted ? '🔇 Audio Muted' : '🔊 Audio Voice On';
+    }
+    if (isVoiceMuted && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  });
+
+  // Reset Button
+  document.getElementById('btn-agent-reset')?.addEventListener('click', () => {
+    autopilotAgent.stopAutopilot();
+    if (runBtn) runBtn.style.display = 'flex';
+    if (pauseBtn) pauseBtn.style.display = 'none';
+    const fillEl = document.getElementById('agent-progress-fill');
+    const labelEl = document.getElementById('agent-progress-label');
+    const actionEl = document.getElementById('agent-action-pill');
+    if (fillEl) fillEl.style.width = '0%';
+    if (labelEl) labelEl.innerText = 'Agent Progress: Step 1 of 16 (0%)';
+    if (actionEl) actionEl.innerText = 'Ready to execute';
+    updateStep(1);
+    updatePortionedFormBanner(1);
+  });
+
+  // Portioned Form Preview & Download Buttons
+  document.getElementById('btn-preview-portioned-form')?.addEventListener('click', () => {
+    const execution = AGENT_STEP_EXECUTIONS[currentStep];
+    const formId = execution ? execution.formId : 'form101';
+    activeFormTab = formId;
+    switchAppStage('stage3');
+  });
+
+  document.getElementById('btn-download-portioned-form')?.addEventListener('click', () => {
+    const execution = AGENT_STEP_EXECUTIONS[currentStep];
+    const formId = execution ? execution.formId : 'form101';
+    triggerDownloadPdf(formId);
+  });
+
+  // Header Export PDF and Full Packet buttons
+  document.getElementById('btn-header-export-pdf')?.addEventListener('click', () => {
+    triggerDownloadPdf(activeFormTab);
+  });
+
+  document.getElementById('btn-header-full-packet')?.addEventListener('click', () => {
+    triggerDownloadAllPacket();
+  });
+
+  // Initial update
+  updatePortionedFormBanner(1);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize Dual-State Engine and Copilot
+  // Initialize Dual-State Engine, Copilot, and Autopilot
   const initialMasterData = buildMasterCaseDataFromUI();
   dualStateManager = new DualStateManager(initialMasterData);
   copilotEngine = new BankruptcyCopilotEngine(dualStateManager);
+  autopilotAgent = new BankruptcyAutopilotAgent(dualStateManager, copilotEngine);
 
   // Render initial dynamic item lists
   renderRealProperty();
@@ -2069,6 +2679,10 @@ document.addEventListener('DOMContentLoaded', () => {
   renderUnsecuredClaims();
   renderContracts();
   renderCodebtors();
+  renderIntentions();
+
+  // Initialize Autopilot Agent UI
+  initAutopilotAgentUI();
 
   // Auth Gate & Law Firm Cover Page Portal
   const authForm = document.getElementById('auth-form');
@@ -2502,6 +3116,18 @@ document.addEventListener('DOMContentLoaded', () => {
     syncUIAndAudit();
   });
 
+  document.getElementById('add-intention-btn')?.addEventListener('click', () => {
+    const newId = `int_${Date.now()}`;
+    intentionItems.push({
+      id: newId,
+      creditorName: 'Secured Lender / Leaseholder',
+      propertyDescription: 'Collateral Vehicle or Personal Property',
+      intention: 'RETAIN_REAFFIRM'
+    });
+    renderIntentions();
+    syncUIAndAudit();
+  });
+
   // Live Input Sync across all static fields
   const syncInputIds = [
     'first-name', 'middle-name', 'last-name', 'ssn-full', 'phone', 'street', 'city', 'state', 'zip',
@@ -2615,6 +3241,16 @@ document.addEventListener('DOMContentLoaded', () => {
         statusBox.style.color = '#4ade80';
         statusBox.innerHTML = `✓ Supervising Attorney Signoff Executed by ${attName} (${attBar}). Petition Locked & Ready for ECF Filing.`;
         dualStateManager.publishToOfficialPetition(attName, attBar, attFirm);
+
+        const pill = document.getElementById('agent-approval-status-pill');
+        if (pill) {
+          pill.innerHTML = `<span>✅ ATTORNEY SIGNED & APPROVED — CM/ECF DOCKET READY (CO Bar #${attBar})</span>`;
+          pill.style.background = 'rgba(34,197,94,0.2)';
+          pill.style.color = '#4ade80';
+          pill.style.borderColor = 'rgba(34,197,94,0.4)';
+        }
+
+        speakAssistantResponse(`Supervising attorney ${attName} signoff verified under ABA Model Rule 5.3. Case is approved and ready for ECF electronic filing.`);
         handleUserPrompt(`Supervising attorney ${attName} has executed the signoff and verified all schedules under ABA Model Rule 5.3. Ready for ECF court transmission.`);
         updateEcfManifestChecksum();
       } else {
